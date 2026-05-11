@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini CRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #4a90e2;
+        }
+        .contact-count {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #357abd;
+        }
+        .search-container {
+            margin: 20px 0;
+        }
+        #search {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+        }
+        .contact-card {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .contact-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .contact-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .status-tag {
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .hot-lead { background-color: #e74c3c; }
+        .follow-up { background-color: #f39c12; }
+        .done { background-color: #27ae60; }
+        .not-interested { background-color: #95a5a6; }
+        .contact-details {
+            margin-bottom: 10px;
+        }
+        .contact-notes {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 10px;
+        }
+        .notes-input {
+            width: 100%;
+            min-height: 60px;
+            resize: vertical;
+        }
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            .contact-card {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mini CRM</h1>
+        <div class="contact-count">Total Contacts: <span id="contactCount">0</span></div>
+        
+        <form id="contactForm">
+            <div class="form-group">
+                <label for="name">Name:</label>
+                <input type="text" id="name" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="phone">Phone:</label>
+                <input type="tel" id="phone">
+            </div>
+            <div class="form-group">
+                <label for="company">Company:</label>
+                <input type="text" id="company">
+            </div>
+            <div class="form-group">
+                <label for="status">Status:</label>
+                <select id="status" required>
+                    <option value="hot-lead">Hot Lead</option>
+                    <option value="follow-up">Follow Up</option>
+                    <option value="done">Done</option>
+                    <option value="not-interested">Not Interested</option>
+                </select>
+            </div>
+            <button type="submit">Add Contact</button>
+        </form>
+        
+        <div class="search-container">
+            <input type="text" id="search" placeholder="Search contacts by name or company...">
+        </div>
+        
+        <div id="contactList"></div>
+    </div>
+
+    <script>
+        let contacts = JSON.parse(localStorage.getItem('contacts')) || [];
+
+        const contactForm = document.getElementById('contactForm');
+        const contactList = document.getElementById('contactList');
+        const searchInput = document.getElementById('search');
+        const contactCount = document.getElementById('contactCount');
+
+        function saveContacts() {
+            localStorage.setItem('contacts', JSON.stringify(contacts));
+        }
+
+        function updateContactCount() {
+            contactCount.textContent = contacts.length;
+        }
+
+        function getStatusLabel(status) {
+            const labels = {
+                'hot-lead': 'Hot Lead',
+                'follow-up': 'Follow Up',
+                'done': 'Done',
+                'not-interested': 'Not Interested'
+            };
+            return labels[status] || status;
+        }
+
+        function renderContacts(filteredContacts = contacts) {
+            contactList.innerHTML = '';
+            filteredContacts.forEach((contact) => {
+                const contactIndex = contacts.indexOf(contact);
+                const contactCard = document.createElement('div');
+                contactCard.className = 'contact-card';
+                
+                const statusClass = contact.status.replace(/\s+/g, '-').toLowerCase();
+                
+                contactCard.innerHTML = `
+                    <div class="contact-header">
+                        <div class="contact-name">${contact.name}</div>
+                        <span class="status-tag ${statusClass}">${getStatusLabel(contact.status)}</span>
+                    </div>
+                    <div class="contact-details">
+                        <div><strong>Email:</strong> ${contact.email}</div>
+                        <div><strong>Phone:</strong> ${contact.phone || 'N/A'}</div>
+                        <div><strong>Company:</strong> ${contact.company || 'N/A'}</div>
+                    </div>
+                    <div class="contact-notes">
+                        <label><strong>Notes:</strong></label>
+                        <textarea class="notes-input" data-index="${contactIndex}" placeholder="Add notes here...">${contact.notes || ''}</textarea>
+                    </div>
+                    <button class="delete-btn" data-index="${contactIndex}">Delete</button>
+                `;
+                
+                contactList.appendChild(contactCard);
+            });
+            
+            // Add event listeners for notes and delete
+            document.querySelectorAll('.notes-input').forEach(textarea => {
+                textarea.addEventListener('input', (e) => {
+                    const index = e.target.dataset.index;
+                    contacts[index].notes = e.target.value;
+                    saveContacts();
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = e.target.dataset.index;
+                    contacts.splice(index, 1);
+                    saveContacts();
+                    updateContactCount();
+                    renderContacts();
+                });
+            });
+        }
+
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newContact = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                company: document.getElementById('company').value,
+                status: document.getElementById('status').value,
+                notes: ''
+            };
+            contacts.push(newContact);
+            saveContacts();
+            updateContactCount();
+            renderContacts();
+            contactForm.reset();
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredContacts = contacts.filter(contact => 
+                contact.name.toLowerCase().includes(searchTerm) ||
+                contact.company.toLowerCase().includes(searchTerm)
+            );
+            renderContacts(filteredContacts);
+        });
+
+        // Initial render
+        updateContactCount();
+        renderContacts();
+    </script>
+</body>
+</html>
